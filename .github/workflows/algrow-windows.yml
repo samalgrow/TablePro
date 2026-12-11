@@ -83,64 +83,13 @@ jobs:
       - name: Install it and open it, light and dark
         run: |
           $out = Join-Path $env:RUNNER_TEMP dist
-          $shots = Join-Path $env:RUNNER_TEMP installed-shots
-          New-Item -ItemType Directory -Force $shots | Out-Null
           $setup = Start-Process -PassThru -Wait (Join-Path $out 'TablePro-Algrow-Setup-x64.exe') -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
           if ($setup.ExitCode -ne 0) { throw "The installer exited $($setup.ExitCode)" }
           $exe = Join-Path $env:LOCALAPPDATA 'Programs\TablePro Algrow\TablePro.exe'
           if (-not (Test-Path $exe)) { throw "Nothing installed at $exe" }
           if (-not (Test-Path (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\TablePro Algrow.lnk'))) { throw 'No Start menu shortcut' }
-          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          function Save-Screen([string]$path) {
-            $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-            $bitmap = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
-            $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-            $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
-            $bitmap.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
-            $graphics.Dispose(); $bitmap.Dispose()
-          }
-          Add-Type @'
-          using System;
-          using System.Runtime.InteropServices;
-          public static class Win
-          {
-              public struct Rect { public int Left, Top, Right, Bottom; }
-              [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr window, out Rect rect);
-              [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
-          }
-          '@
-          $personalize = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
-          New-Item -Path $personalize -Force | Out-Null
-          $wrong = @()
-          foreach ($mode in @(@{ Name = 'light'; Value = 1 }, @{ Name = 'dark'; Value = 0 })) {
-            Set-ItemProperty -Path $personalize -Name AppsUseLightTheme -Value $mode.Value -Type DWord
-            $process = Start-Process -PassThru $exe
-            $deadline = (Get-Date).AddMinutes(2)
-            while (-not $process.HasExited -and $process.MainWindowHandle -eq 0 -and (Get-Date) -lt $deadline) {
-              Start-Sleep -Seconds 1
-              $process.Refresh()
-            }
-            if ($process.HasExited) { throw "The installed app quit with $($process.ExitCode) ($($mode.Name))" }
-            if ($process.MainWindowHandle -eq 0) { throw "The installed app showed no window in 2 minutes ($($mode.Name))" }
-            [Win]::SetForegroundWindow($process.MainWindowHandle) | Out-Null
-            Start-Sleep -Seconds 8
-            $path = Join-Path $shots "installed-$($mode.Name).png"
-            Save-Screen $path
-            if ($process.HasExited) { throw "The installed app quit after it opened ($($mode.Name))" }
-            # The window's own background, beside the page: Algrow's black in dark, its warm paper in light.
-            $rect = New-Object Win+Rect
-            [Win]::GetWindowRect($process.MainWindowHandle, [ref]$rect) | Out-Null
-            $bitmap = [System.Drawing.Bitmap]::FromFile($path)
-            $pixel = $bitmap.GetPixel($rect.Left + 120, $rect.Top + 600)
-            $bitmap.Dispose()
-            $hex = '#{0:x2}{1:x2}{2:x2}' -f $pixel.R, $pixel.G, $pixel.B
-            "Installed app, $($mode.Name): window background $hex" | Tee-Object -Append -FilePath $env:GITHUB_STEP_SUMMARY
-            $algrow = if ($mode.Name -eq 'dark') { [Math]::Max($pixel.R, [Math]::Max($pixel.G, $pixel.B)) -le 16 } else { $pixel.R -ge 0xE8 -and ($pixel.R - $pixel.B) -ge 6 }
-            if (-not $algrow) { $wrong += "$($mode.Name) $hex" }
-            Stop-Process -Id $process.Id
-            Start-Sleep -Seconds 3
-          }
-          if ($wrong) { throw "The window does not wear Algrow's colours: $($wrong -join ', ')" }
+          windows/algrow/smoke.ps1 -Exe $exe -Shots (Join-Path $env:RUNNER_TEMP installed-shots) -DataDir (Join-Path $env:LOCALAPPDATA TablePro) |
+            Tee-Object -Append -FilePath $env:GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: algrow-installer
@@ -196,6 +145,20 @@ jobs:
           Block-Wsl
           Set-Display 1920 1080
           Set-DragFullWindows
+      # Fails fast, before the long UI tests, when the app does not open in Algrow's colours.
+      - name: Open the app, light and dark
+        shell: pwsh
+        run: |
+          $env:TABLEPRO_DATA_DIR = Join-Path $env:RUNNER_TEMP smoke-data
+          windows/algrow/smoke.ps1 -Exe (Join-Path $env:RUNNER_TEMP app/TablePro.exe) -Shots (Join-Path $env:RUNNER_TEMP smoke-shots) -DataDir $env:TABLEPRO_DATA_DIR |
+            Tee-Object -Append -FilePath $env:GITHUB_STEP_SUMMARY
+      - name: Keep the first-launch screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: algrow-smoke-screenshots
+          path: ${{ runner.temp }}/smoke-shots
+          if-no-files-found: ignore
       - name: Keep native crash dumps during UI tests
         shell: pwsh
         run: |
