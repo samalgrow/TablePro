@@ -99,8 +99,19 @@ jobs:
             $bitmap.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
             $graphics.Dispose(); $bitmap.Dispose()
           }
+          Add-Type @'
+          using System;
+          using System.Runtime.InteropServices;
+          public static class Win
+          {
+              public struct Rect { public int Left, Top, Right, Bottom; }
+              [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr window, out Rect rect);
+              [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
+          }
+          '@
           $personalize = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
           New-Item -Path $personalize -Force | Out-Null
+          $wrong = @()
           foreach ($mode in @(@{ Name = 'light'; Value = 1 }, @{ Name = 'dark'; Value = 0 })) {
             Set-ItemProperty -Path $personalize -Name AppsUseLightTheme -Value $mode.Value -Type DWord
             $process = Start-Process -PassThru $exe
@@ -111,12 +122,25 @@ jobs:
             }
             if ($process.HasExited) { throw "The installed app quit with $($process.ExitCode) ($($mode.Name))" }
             if ($process.MainWindowHandle -eq 0) { throw "The installed app showed no window in 2 minutes ($($mode.Name))" }
+            [Win]::SetForegroundWindow($process.MainWindowHandle) | Out-Null
             Start-Sleep -Seconds 8
-            Save-Screen (Join-Path $shots "installed-$($mode.Name).png")
+            $path = Join-Path $shots "installed-$($mode.Name).png"
+            Save-Screen $path
             if ($process.HasExited) { throw "The installed app quit after it opened ($($mode.Name))" }
+            # The window's own background, beside the page: Algrow's black in dark, its warm paper in light.
+            $rect = New-Object Win+Rect
+            [Win]::GetWindowRect($process.MainWindowHandle, [ref]$rect) | Out-Null
+            $bitmap = [System.Drawing.Bitmap]::FromFile($path)
+            $pixel = $bitmap.GetPixel($rect.Left + 120, $rect.Top + 600)
+            $bitmap.Dispose()
+            $hex = '#{0:x2}{1:x2}{2:x2}' -f $pixel.R, $pixel.G, $pixel.B
+            "Installed app, $($mode.Name): window background $hex" | Tee-Object -Append -FilePath $env:GITHUB_STEP_SUMMARY
+            $algrow = if ($mode.Name -eq 'dark') { [Math]::Max($pixel.R, [Math]::Max($pixel.G, $pixel.B)) -le 16 } else { $pixel.R -ge 0xE8 -and ($pixel.R - $pixel.B) -ge 6 }
+            if (-not $algrow) { $wrong += "$($mode.Name) $hex" }
             Stop-Process -Id $process.Id
             Start-Sleep -Seconds 3
           }
+          if ($wrong) { throw "The window does not wear Algrow's colours: $($wrong -join ', ')" }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: algrow-installer
