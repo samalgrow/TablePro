@@ -8,7 +8,9 @@ namespace TablePro.App.Services;
 
 // Algrow's colours. WinUI's controls take brushes that XamlControlsResources resolves while it loads, so App.xaml's
 // Dark and Light colours are written into those brushes once, before a window opens; a later override would miss them.
-// A colour WinUI refuses is skipped and written to algrow-theme.log: the app must open even when the theme cannot.
+// Keys WinUI points at shared brushes are not touched here: App.xaml sets them in a merged dictionary ahead of WinUI's,
+// since replacing one in WinUI's dictionaries breaks the brush it points at. A colour WinUI refuses is skipped and
+// written to algrow-theme.log: the app must open even when the theme cannot.
 internal static class AlgrowTheme
 {
     public static void Apply(ResourceDictionary resources)
@@ -51,7 +53,7 @@ internal static class AlgrowTheme
         }
 
         var entries = new List<KeyValuePair<object, object>>(palette);
-        int recoloured = 0, replaced = 0, failed = 0;
+        int recoloured = 0, failed = 0;
         foreach (var (key, value) in entries)
         {
             if (key is not string name)
@@ -69,14 +71,6 @@ internal static class AlgrowTheme
                             if (target.TryGetValue(name + "Brush", out var brush) && Recolor(brush, color))
                             {
                                 recoloured++;
-                            }
-
-                            break;
-                        case SolidColorBrush own when OwnBrush(name):
-                            if (target.ContainsKey(name))
-                            {
-                                target[name] = new SolidColorBrush(own.Color);
-                                replaced++;
                             }
 
                             break;
@@ -98,12 +92,8 @@ internal static class AlgrowTheme
         }
 
         log.AppendLine(CultureInfo.InvariantCulture,
-            $"{source}: {targets.Count} WinUI dictionaries, {recoloured} brushes recoloured, {replaced} replaced, {failed} refused");
+            $"{source}: {targets.Count} theme dictionaries, {recoloured} brushes recoloured, {failed} refused");
     }
-
-    // WinUI names another brush under these keys, which other controls share; each gets a brush of its own instead.
-    private static bool OwnBrush(string key) =>
-        key is "ContentDialogBackground" or "MenuFlyoutPresenterBackground" or "TabViewItemHeaderBackgroundSelected";
 
     private static void Collect(ResourceDictionary dictionary, bool dark, List<ResourceDictionary> targets, StringBuilder log)
     {

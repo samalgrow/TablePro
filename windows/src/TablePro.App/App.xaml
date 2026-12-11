@@ -8,6 +8,21 @@
             <ResourceDictionary.MergedDictionaries>
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
                 <ResourceDictionary Source="ms-appx:///Resources/EngineGlyphs.xaml" />
+                <!-- Algrow: WinUI points these keys at brushes other controls share, so they are set here, ahead of WinUI's. -->
+                <ResourceDictionary>
+                    <ResourceDictionary.ThemeDictionaries>
+                        <ResourceDictionary x:Key="Light">
+                            <SolidColorBrush x:Key="ContentDialogBackground" Color="#FFFFFDF9" />
+                            <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#FFFFFDF9" />
+                            <SolidColorBrush x:Key="TabViewItemHeaderBackgroundSelected" Color="#FFFAF8F3" />
+                        </ResourceDictionary>
+                        <ResourceDictionary x:Key="Dark">
+                            <SolidColorBrush x:Key="ContentDialogBackground" Color="#FF141311" />
+                            <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#FF141311" />
+                            <SolidColorBrush x:Key="TabViewItemHeaderBackgroundSelected" Color="#FF050505" />
+                        </ResourceDictionary>
+                    </ResourceDictionary.ThemeDictionaries>
+                </ResourceDictionary>
             </ResourceDictionary.MergedDictionaries>
             <!-- A connection's colour, a shade per theme that keeps 3:1 against the window and a selected row. -->
             <ResourceDictionary.ThemeDictionaries>
@@ -23,7 +38,7 @@
                     <Color x:Key="ConnectionColor_slate">#56606B</Color>
                     <!-- Algrow: the light tokens of Algrow's design system (warm paper, ink text, one blue). -->
                     <!-- Algrow: Services/AlgrowTheme.cs writes each colour below into WinUI's brush of the same name plus Brush,
-                         and each brush below into WinUI's resource of that key, before a window opens. -->
+                         and each brush below into WinUI's brush of that key, before a window opens. -->
                     <Color x:Key="TextFillColorPrimary">#FF35332F</Color>
                     <Color x:Key="TextFillColorSecondary">#9935332F</Color>
                     <Color x:Key="TextFillColorTertiary">#6635332F</Color>
@@ -71,9 +86,6 @@
                     <SolidColorBrush x:Key="AcrylicBackgroundFillColorBaseBrush" Color="#FFFFFDF9" />
                     <SolidColorBrush x:Key="AcrylicInAppFillColorDefaultBrush" Color="#FFFFFDF9" />
                     <SolidColorBrush x:Key="AcrylicInAppFillColorBaseBrush" Color="#FFFFFDF9" />
-                    <SolidColorBrush x:Key="ContentDialogBackground" Color="#FFFFFDF9" />
-                    <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#FFFFFDF9" />
-                    <SolidColorBrush x:Key="TabViewItemHeaderBackgroundSelected" Color="#FFFAF8F3" />
                     <SolidColorBrush x:Key="ControlElevationBorderBrush" Color="#14383429" />
                     <SolidColorBrush x:Key="CircleElevationBorderBrush" Color="#14383429" />
                     <SolidColorBrush x:Key="AccentControlElevationBorderBrush" Color="#1FFFFFFF" />
@@ -92,7 +104,7 @@
                     <Color x:Key="ConnectionColor_slate">#A9B4BF</Color>
                     <!-- Algrow: the dark tokens of Algrow's design system and its /status page (black, hairlines, one blue). -->
                     <!-- Algrow: Services/AlgrowTheme.cs writes each colour below into WinUI's brush of the same name plus Brush,
-                         and each brush below into WinUI's resource of that key, before a window opens. -->
+                         and each brush below into WinUI's brush of that key, before a window opens. -->
                     <Color x:Key="TextFillColorPrimary">#FFFFFFFF</Color>
                     <Color x:Key="TextFillColorSecondary">#99FFFFFF</Color>
                     <Color x:Key="TextFillColorTertiary">#66FFFFFF</Color>
@@ -140,9 +152,6 @@
                     <SolidColorBrush x:Key="AcrylicBackgroundFillColorBaseBrush" Color="#FF141311" />
                     <SolidColorBrush x:Key="AcrylicInAppFillColorDefaultBrush" Color="#FF141311" />
                     <SolidColorBrush x:Key="AcrylicInAppFillColorBaseBrush" Color="#FF141311" />
-                    <SolidColorBrush x:Key="ContentDialogBackground" Color="#FF141311" />
-                    <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#FF141311" />
-                    <SolidColorBrush x:Key="TabViewItemHeaderBackgroundSelected" Color="#FF050505" />
                     <SolidColorBrush x:Key="ControlElevationBorderBrush" Color="#14FFFFFF" />
                     <SolidColorBrush x:Key="CircleElevationBorderBrush" Color="#14FFFFFF" />
                     <SolidColorBrush x:Key="AccentControlElevationBorderBrush" Color="#1FFFFFFF" />
