@@ -6,7 +6,8 @@
     xmlns:local="using:TablePro.App.ConnectionForm"
     xmlns:toolkit="using:CommunityToolkit.WinUI.Controls">
 
-    <Grid x:Name="Root">
+    <!-- Algrow: a flat black (or paper) window, where Fluent draws Mica. -->
+    <Grid x:Name="Root" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}">
         <Grid.Resources>
             <Style x:Key="FormSuccessTextStyle" TargetType="TextBlock">
                 <Setter Property="Foreground" Value="{ThemeResource SystemFillColorSuccessBrush}" />

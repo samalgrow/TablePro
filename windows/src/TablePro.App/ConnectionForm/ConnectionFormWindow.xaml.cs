@@ -1,4 +1,3 @@
-using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -60,10 +59,6 @@ public sealed partial class ConnectionFormWindow : Window
         Title = Strings.Get(_isNew ? "NewConnectionTitle" : "EditConnectionTitle");
         FormTitleBar.Title = Title;
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"));
-        if (MicaController.IsSupported())
-        {
-            SystemBackdrop = new MicaBackdrop();
-        }
 
         WindowInterop.SetOwner(this, owner);
         Place(owner);

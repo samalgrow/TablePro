@@ -31,6 +31,7 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        AlgrowTheme.Apply(Resources);
         FinishNotifications.Start(DispatcherQueue.GetForCurrentThread());
         FinishNotifications.TabRequested += (_, tab) => _window?.ShowTab(tab);
         var folder = AppStorage.DataFolder;

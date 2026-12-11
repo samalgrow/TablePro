@@ -8,6 +8,21 @@
             <ResourceDictionary.MergedDictionaries>
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
                 <ResourceDictionary Source="ms-appx:///Resources/EngineGlyphs.xaml" />
+                <!-- Algrow: WinUI points these keys at brushes other controls share, so they are set here, ahead of WinUI's. -->
+                <ResourceDictionary>
+                    <ResourceDictionary.ThemeDictionaries>
+                        <ResourceDictionary x:Key="Light">
+                            <SolidColorBrush x:Key="ContentDialogBackground" Color="#FFFFFDF9" />
+                            <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#FFFFFDF9" />
+                            <SolidColorBrush x:Key="TabViewItemHeaderBackgroundSelected" Color="#FFFAF8F3" />
+                        </ResourceDictionary>
+                        <ResourceDictionary x:Key="Dark">
+                            <SolidColorBrush x:Key="ContentDialogBackground" Color="#FF141311" />
+                            <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#FF141311" />
+                            <SolidColorBrush x:Key="TabViewItemHeaderBackgroundSelected" Color="#FF050505" />
+                        </ResourceDictionary>
+                    </ResourceDictionary.ThemeDictionaries>
+                </ResourceDictionary>
             </ResourceDictionary.MergedDictionaries>
             <!-- A connection's colour, a shade per theme that keeps 3:1 against the window and a selected row. -->
             <ResourceDictionary.ThemeDictionaries>
@@ -21,6 +36,61 @@
                     <Color x:Key="ConnectionColor_pink">#BF0077</Color>
                     <Color x:Key="ConnectionColor_purple">#744DA9</Color>
                     <Color x:Key="ConnectionColor_slate">#56606B</Color>
+                    <!-- Algrow: the light tokens of Algrow's design system (warm paper, ink text, one blue). -->
+                    <!-- Algrow: Services/AlgrowTheme.cs writes each colour below into WinUI's brush of the same name plus Brush,
+                         and each brush below into WinUI's brush of that key, before a window opens. -->
+                    <Color x:Key="TextFillColorPrimary">#FF35332F</Color>
+                    <Color x:Key="TextFillColorSecondary">#9935332F</Color>
+                    <Color x:Key="TextFillColorTertiary">#6635332F</Color>
+                    <Color x:Key="TextFillColorDisabled">#5C35332F</Color>
+                    <Color x:Key="AccentTextFillColorPrimary">#FF0062D9</Color>
+                    <Color x:Key="AccentTextFillColorSecondary">#FF0062D9</Color>
+                    <Color x:Key="AccentTextFillColorTertiary">#FF0073FF</Color>
+                    <Color x:Key="TextOnAccentFillColorPrimary">#FFFFFFFF</Color>
+                    <Color x:Key="TextOnAccentFillColorSecondary">#B3FFFFFF</Color>
+                    <Color x:Key="AccentFillColorDefault">#FF0073FF</Color>
+                    <Color x:Key="AccentFillColorSecondary">#E60073FF</Color>
+                    <Color x:Key="AccentFillColorTertiary">#CC0073FF</Color>
+                    <Color x:Key="ControlFillColorDefault">#B3FFFDF9</Color>
+                    <Color x:Key="ControlFillColorSecondary">#80FFFDF9</Color>
+                    <Color x:Key="ControlFillColorTertiary">#4DFAF8F3</Color>
+                    <Color x:Key="ControlFillColorInputActive">#FFFFFFFF</Color>
+                    <Color x:Key="SubtleFillColorSecondary">#0F35332F</Color>
+                    <Color x:Key="SubtleFillColorTertiary">#0A35332F</Color>
+                    <Color x:Key="ControlStrokeColorDefault">#14383429</Color>
+                    <Color x:Key="ControlStrokeColorSecondary">#2435332F</Color>
+                    <Color x:Key="ControlStrongStrokeColorDefault">#6635332F</Color>
+                    <Color x:Key="CardStrokeColorDefault">#0F35332F</Color>
+                    <Color x:Key="DividerStrokeColorDefault">#14383429</Color>
+                    <Color x:Key="SurfaceStrokeColorDefault">#1A35332F</Color>
+                    <Color x:Key="SurfaceStrokeColorFlyout">#1A35332F</Color>
+                    <Color x:Key="CardBackgroundFillColorDefault">#FFFFFDF9</Color>
+                    <Color x:Key="CardBackgroundFillColorSecondary">#FFFAF8F3</Color>
+                    <Color x:Key="LayerFillColorDefault">#FFFAF8F3</Color>
+                    <Color x:Key="LayerFillColorAlt">#FFFFFDF9</Color>
+                    <Color x:Key="SolidBackgroundFillColorBase">#FFF2EEE5</Color>
+                    <Color x:Key="SolidBackgroundFillColorBaseAlt">#FFEAE5DA</Color>
+                    <Color x:Key="SolidBackgroundFillColorSecondary">#FFF5F2EA</Color>
+                    <Color x:Key="SolidBackgroundFillColorTertiary">#FFFAF8F3</Color>
+                    <Color x:Key="SolidBackgroundFillColorQuarternary">#FFFFFDF9</Color>
+                    <Color x:Key="SmokeFillColorDefault">#99000000</Color>
+                    <Color x:Key="SystemFillColorSuccess">#FF2B7F37</Color>
+                    <Color x:Key="SystemFillColorCaution">#FF9D6B00</Color>
+                    <Color x:Key="SystemFillColorCritical">#FFD1453B</Color>
+                    <Color x:Key="SystemFillColorAttention">#FF0062D9</Color>
+                    <Color x:Key="SystemFillColorSuccessBackground">#FFE4F1E5</Color>
+                    <Color x:Key="SystemFillColorCautionBackground">#FFFBF0D2</Color>
+                    <Color x:Key="SystemFillColorCriticalBackground">#FFF8E2DF</Color>
+                    <Color x:Key="SystemFillColorAttentionBackground">#80FFFDF9</Color>
+                    <SolidColorBrush x:Key="AcrylicBackgroundFillColorDefaultBrush" Color="#FFFFFDF9" />
+                    <SolidColorBrush x:Key="AcrylicBackgroundFillColorBaseBrush" Color="#FFFFFDF9" />
+                    <SolidColorBrush x:Key="AcrylicInAppFillColorDefaultBrush" Color="#FFFFFDF9" />
+                    <SolidColorBrush x:Key="AcrylicInAppFillColorBaseBrush" Color="#FFFFFDF9" />
+                    <SolidColorBrush x:Key="ControlElevationBorderBrush" Color="#14383429" />
+                    <SolidColorBrush x:Key="CircleElevationBorderBrush" Color="#14383429" />
+                    <SolidColorBrush x:Key="AccentControlElevationBorderBrush" Color="#1FFFFFFF" />
+                    <SolidColorBrush x:Key="TextControlElevationBorderBrush" Color="#14383429" />
+                    <SolidColorBrush x:Key="TextControlElevationBorderFocusedBrush" Color="#FF0073FF" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
                     <Color x:Key="ConnectionColor_blue">#60CDFF</Color>
@@ -32,8 +102,71 @@
                     <Color x:Key="ConnectionColor_pink">#FF8CCE</Color>
                     <Color x:Key="ConnectionColor_purple">#C2A8FF</Color>
                     <Color x:Key="ConnectionColor_slate">#A9B4BF</Color>
+                    <!-- Algrow: the dark tokens of Algrow's design system and its /status page (black, hairlines, one blue). -->
+                    <!-- Algrow: Services/AlgrowTheme.cs writes each colour below into WinUI's brush of the same name plus Brush,
+                         and each brush below into WinUI's brush of that key, before a window opens. -->
+                    <Color x:Key="TextFillColorPrimary">#FFFFFFFF</Color>
+                    <Color x:Key="TextFillColorSecondary">#99FFFFFF</Color>
+                    <Color x:Key="TextFillColorTertiary">#66FFFFFF</Color>
+                    <Color x:Key="TextFillColorDisabled">#5DFFFFFF</Color>
+                    <Color x:Key="AccentTextFillColorPrimary">#FF3D8BFF</Color>
+                    <Color x:Key="AccentTextFillColorSecondary">#FF3D8BFF</Color>
+                    <Color x:Key="AccentTextFillColorTertiary">#FF0073FF</Color>
+                    <Color x:Key="TextOnAccentFillColorPrimary">#FFFFFFFF</Color>
+                    <Color x:Key="TextOnAccentFillColorSecondary">#B3FFFFFF</Color>
+                    <Color x:Key="AccentFillColorDefault">#FF0073FF</Color>
+                    <Color x:Key="AccentFillColorSecondary">#E60073FF</Color>
+                    <Color x:Key="AccentFillColorTertiary">#CC0073FF</Color>
+                    <Color x:Key="ControlFillColorDefault">#14FFFFFF</Color>
+                    <Color x:Key="ControlFillColorSecondary">#1AFFFFFF</Color>
+                    <Color x:Key="ControlFillColorTertiary">#0FFFFFFF</Color>
+                    <Color x:Key="ControlFillColorInputActive">#FF0A0A0A</Color>
+                    <Color x:Key="SubtleFillColorSecondary">#0FFFFFFF</Color>
+                    <Color x:Key="SubtleFillColorTertiary">#0AFFFFFF</Color>
+                    <Color x:Key="ControlStrokeColorDefault">#14FFFFFF</Color>
+                    <Color x:Key="ControlStrokeColorSecondary">#1AFFFFFF</Color>
+                    <Color x:Key="ControlStrongStrokeColorDefault">#66FFFFFF</Color>
+                    <Color x:Key="CardStrokeColorDefault">#0FFFFFFF</Color>
+                    <Color x:Key="DividerStrokeColorDefault">#14FFFFFF</Color>
+                    <Color x:Key="SurfaceStrokeColorDefault">#1AFFFFFF</Color>
+                    <Color x:Key="SurfaceStrokeColorFlyout">#1AFFFFFF</Color>
+                    <Color x:Key="CardBackgroundFillColorDefault">#14CDCDCD</Color>
+                    <Color x:Key="CardBackgroundFillColorSecondary">#0ACDCDCD</Color>
+                    <Color x:Key="LayerFillColorDefault">#FF050505</Color>
+                    <Color x:Key="LayerFillColorAlt">#0AFFFFFF</Color>
+                    <Color x:Key="SolidBackgroundFillColorBase">#FF000000</Color>
+                    <Color x:Key="SolidBackgroundFillColorBaseAlt">#FF000000</Color>
+                    <Color x:Key="SolidBackgroundFillColorSecondary">#FF0A0A0A</Color>
+                    <Color x:Key="SolidBackgroundFillColorTertiary">#FF141414</Color>
+                    <Color x:Key="SolidBackgroundFillColorQuarternary">#FF1A1A1A</Color>
+                    <Color x:Key="SmokeFillColorDefault">#99000000</Color>
+                    <Color x:Key="SystemFillColorSuccess">#FF3EA44B</Color>
+                    <Color x:Key="SystemFillColorCaution">#FFFFC42E</Color>
+                    <Color x:Key="SystemFillColorCritical">#FFFF7A71</Color>
+                    <Color x:Key="SystemFillColorAttention">#FF3D8BFF</Color>
+                    <Color x:Key="SystemFillColorSuccessBackground">#FF132616</Color>
+                    <Color x:Key="SystemFillColorCautionBackground">#FF362B10</Color>
+                    <Color x:Key="SystemFillColorCriticalBackground">#FF361E1C</Color>
+                    <Color x:Key="SystemFillColorAttentionBackground">#08FFFFFF</Color>
+                    <SolidColorBrush x:Key="AcrylicBackgroundFillColorDefaultBrush" Color="#FF141311" />
+                    <SolidColorBrush x:Key="AcrylicBackgroundFillColorBaseBrush" Color="#FF141311" />
+                    <SolidColorBrush x:Key="AcrylicInAppFillColorDefaultBrush" Color="#FF141311" />
+                    <SolidColorBrush x:Key="AcrylicInAppFillColorBaseBrush" Color="#FF141311" />
+                    <SolidColorBrush x:Key="ControlElevationBorderBrush" Color="#14FFFFFF" />
+                    <SolidColorBrush x:Key="CircleElevationBorderBrush" Color="#14FFFFFF" />
+                    <SolidColorBrush x:Key="AccentControlElevationBorderBrush" Color="#1FFFFFFF" />
+                    <SolidColorBrush x:Key="TextControlElevationBorderBrush" Color="#14FFFFFF" />
+                    <SolidColorBrush x:Key="TextControlElevationBorderFocusedBrush" Color="#FF0073FF" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
+            <!-- Algrow's blue in both themes, for the controls that read the accent itself. -->
+            <Color x:Key="SystemAccentColor">#FF0073FF</Color>
+            <Color x:Key="SystemAccentColorLight1">#FF2E8AFF</Color>
+            <Color x:Key="SystemAccentColorLight2">#FF5CA2FF</Color>
+            <Color x:Key="SystemAccentColorLight3">#FF8AB9FF</Color>
+            <Color x:Key="SystemAccentColorDark1">#FF0062D9</Color>
+            <Color x:Key="SystemAccentColorDark2">#FF0051B3</Color>
+            <Color x:Key="SystemAccentColorDark3">#FF00408C</Color>
             <!-- The spacing the Windows settings guidance gives between setting cards. -->
             <x:Double x:Key="SettingsCardSpacing">4</x:Double>
             <Style x:Key="SettingsSectionHeaderStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyStrongTextBlockStyle}">
