@@ -1,5 +1,4 @@
 using Microsoft.UI;
-using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -876,10 +875,6 @@ public sealed partial class MainWindow : Window, IShell, IWorkspaceHost
             point => Workspace?.RenameTabAt(point) == true);
         Closed += (_, _) => tabContextMenu.Dispose();
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"));
-        if (MicaController.IsSupported())
-        {
-            SystemBackdrop = new MicaBackdrop();
-        }
 
         var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
         var width = Math.Min((int)(1280 * scale), area.Width);

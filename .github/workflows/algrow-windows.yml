@@ -1,0 +1,215 @@
+name: Algrow Windows build
+
+# Algrow's build of the Windows app with Algrow's colours: the installer (Release, Native AOT, the core's release
+# profile), installed and opened on a clean runner, and the app's UI tests run on the same theme with screenshots.
+on:
+  push:
+    branches: [feat/algrow-theme]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: algrow-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_PROFILE_DEV_DEBUG: line-tables-only
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+  RUSTFLAGS: -D warnings
+  # aws-lc-sys assembles x64 with NASM, which the Windows runner lacks; its prebuilt objects stand in.
+  AWS_LC_SYS_PREBUILT_NASM: "1"
+  APP_VERSION: 0.1.${{ github.run_number }}
+
+jobs:
+  installer:
+    name: Installer (x64)
+    runs-on: windows-2025
+    # The core's release profile builds DuckDB's C++ with fat LTO, slowly on a cold cache.
+    timeout-minutes: 300
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: "1.98"
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: algrow-release
+      - name: Drop the emptied DuckDB sources
+        shell: bash
+        run: rm -rf target/x86_64-pc-windows-msvc/duckdb-sources target/duckdb-sources
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Publish the app (Release, Native AOT)
+        working-directory: windows
+        run: >-
+          dotnet publish src/TablePro.App -c Release -r win-x64 -p:Platform=x64 "-p:Version=$env:APP_VERSION"
+          -o "$env:RUNNER_TEMP/app"
+      - name: The publish carries its runtimes
+        run: |
+          $app = Join-Path $env:RUNNER_TEMP app
+          $needed = 'TablePro.exe', 'tablepro_ffi.dll', 'tablepro-cli.exe', 'Microsoft.WindowsAppRuntime.dll'
+          $missing = @($needed | Where-Object { -not (Test-Path (Join-Path $app $_)) })
+          if ($missing) { throw "The publish lacks $($missing -join ', ')" }
+          if (Test-Path (Join-Path $app TablePro.dll)) { throw 'TablePro.dll is in the publish: the app was not compiled ahead of time' }
+          $size = (Get-ChildItem -Recurse -File $app | Measure-Object -Sum Length).Sum
+          "Release publish: $('{0:N0}' -f ($size / 1MB)) MB unpacked" | Tee-Object -Append -FilePath $env:GITHUB_STEP_SUMMARY
+      - name: Build the installer
+        working-directory: windows/algrow
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          if (-not (Test-Path $iscc)) { throw 'Inno Setup is not installed' }
+          $out = Join-Path $env:RUNNER_TEMP dist
+          & $iscc "/DAppDir=$env:RUNNER_TEMP\app" "/DOutDir=$out" "/DAppVersion=$env:APP_VERSION" installer.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC exited $LASTEXITCODE" }
+          Compress-Archive -Path "$env:RUNNER_TEMP\app\*" -DestinationPath (Join-Path $out 'TablePro-Algrow-x64-portable.zip')
+          Get-ChildItem $out | ForEach-Object { "$($_.Name): $('{0:N1}' -f ($_.Length / 1MB)) MB" } | Tee-Object -Append -FilePath $env:GITHUB_STEP_SUMMARY
+      - name: Prepare the desktop
+        run: |
+          . windows/ci/desktop.ps1
+          Clear-FirstLogon
+          Block-Wsl
+          Set-Display 1920 1080
+      - name: Install it and open it, light and dark
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP dist
+          $shots = Join-Path $env:RUNNER_TEMP installed-shots
+          New-Item -ItemType Directory -Force $shots | Out-Null
+          $setup = Start-Process -PassThru -Wait (Join-Path $out 'TablePro-Algrow-Setup-x64.exe') -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
+          if ($setup.ExitCode -ne 0) { throw "The installer exited $($setup.ExitCode)" }
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs\TablePro Algrow\TablePro.exe'
+          if (-not (Test-Path $exe)) { throw "Nothing installed at $exe" }
+          if (-not (Test-Path (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\TablePro Algrow.lnk'))) { throw 'No Start menu shortcut' }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          function Save-Screen([string]$path) {
+            $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bitmap = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+            $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+            $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+            $bitmap.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
+            $graphics.Dispose(); $bitmap.Dispose()
+          }
+          $personalize = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+          New-Item -Path $personalize -Force | Out-Null
+          foreach ($mode in @(@{ Name = 'light'; Value = 1 }, @{ Name = 'dark'; Value = 0 })) {
+            Set-ItemProperty -Path $personalize -Name AppsUseLightTheme -Value $mode.Value -Type DWord
+            $process = Start-Process -PassThru $exe
+            $deadline = (Get-Date).AddMinutes(2)
+            while (-not $process.HasExited -and $process.MainWindowHandle -eq 0 -and (Get-Date) -lt $deadline) {
+              Start-Sleep -Seconds 1
+              $process.Refresh()
+            }
+            if ($process.HasExited) { throw "The installed app quit with $($process.ExitCode) ($($mode.Name))" }
+            if ($process.MainWindowHandle -eq 0) { throw "The installed app showed no window in 2 minutes ($($mode.Name))" }
+            Start-Sleep -Seconds 8
+            Save-Screen (Join-Path $shots "installed-$($mode.Name).png")
+            if ($process.HasExited) { throw "The installed app quit after it opened ($($mode.Name))" }
+            Stop-Process -Id $process.Id
+            Start-Sleep -Seconds 3
+          }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: algrow-installer
+          path: ${{ runner.temp }}/dist
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: algrow-installed-screenshots
+          path: ${{ runner.temp }}/installed-shots
+          if-no-files-found: ignore
+
+  ui-tests:
+    name: UI tests (x64)
+    runs-on: windows-2025
+    timeout-minutes: 240
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: "1.98"
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: algrow-dev
+      - name: Drop the emptied DuckDB sources
+        run: rm -rf target/x86_64-pc-windows-msvc/duckdb-sources target/duckdb-sources
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Start Windows' OpenSSH Server
+        shell: pwsh
+        run: scripts/ci/start-windows-sshd.ps1 -Out (Join-Path $env:RUNNER_TEMP 'tablepro-ssh')
+      - name: Prepare PostgreSQL for the SSH connection tests
+        shell: pwsh
+        run: windows/ci/ssh-postgres.ps1
+      # As windows.yml: the Native AOT build that ships, with the core's dev profile.
+      - name: Publish the app with Native AOT
+        working-directory: windows
+        run: |
+          dotnet publish src/TablePro.App -c Release -r win-x64 -p:Platform=x64 -p:CargoProfile=dev -o "$RUNNER_TEMP/app"
+      - name: Prepare the desktop
+        shell: pwsh
+        run: |
+          . windows/ci/desktop.ps1
+          Clear-FirstLogon
+          Block-Wsl
+          Set-Display 1920 1080
+          Set-DragFullWindows
+      - name: Keep native crash dumps during UI tests
+        shell: pwsh
+        run: |
+          $folder = "$env:RUNNER_TEMP/crash-dumps"
+          New-Item -ItemType Directory -Path $folder -Force | Out-Null
+          $key = 'HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\TablePro.exe'
+          New-Item -Path $key -Force | Out-Null
+          New-ItemProperty -Path $key -Name DumpFolder -Value $folder -PropertyType ExpandString -Force | Out-Null
+          New-ItemProperty -Path $key -Name DumpType -Value 1 -PropertyType DWord -Force | Out-Null
+          New-ItemProperty -Path $key -Name DumpCount -Value 4 -PropertyType DWord -Force | Out-Null
+      - name: Start Redis for the UI tests
+        shell: pwsh
+        run: windows/ci/live-servers.ps1 -Server Redis
+      - name: UI tests
+        working-directory: windows
+        env:
+          TABLEPRO_UI_SCREENSHOTS: ${{ github.workspace }}/screenshots
+        run: TABLEPRO_APP="$RUNNER_TEMP/app/TablePro.exe" dotnet test --project tests/TablePro.App.UITests
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: algrow-ui-screenshots
+          path: screenshots
+          if-no-files-found: ignore
+      - name: Collect crash diagnostics
+        if: failure()
+        shell: pwsh
+        run: |
+          $folder = "$env:RUNNER_TEMP/crash-dumps"
+          New-Item -ItemType Directory -Path $folder -Force | Out-Null
+          Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Id = 1000, 1001, 1026 } -ErrorAction SilentlyContinue |
+            Where-Object { $_.Message -match 'TablePro' } |
+            Format-List TimeCreated, Id, Message | Out-File "$folder/events.txt"
+      - name: Keep crash diagnostics
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: algrow-crashes
+          path: ${{ runner.temp }}/crash-dumps
+          if-no-files-found: ignore
